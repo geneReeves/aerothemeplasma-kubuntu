@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+LIST=/var/lib/aerothemeplasma-assets/installed.list
+case "$1" in remove|purge)
+  if [ -f "$LIST" ]; then
+    while IFS= read -r f; do rm -f "$f"; done < "$LIST"
+    for d in "/usr/share/icons/Windows 7 Aero" /usr/share/icons/aero-drop /usr/share/sounds/"Windows 7"*; do
+      [ -d "$d" ] && find "$d" -depth -type d -empty -delete || true
+    done
+    rm -rf /var/lib/aerothemeplasma-assets
+  fi;;
+esac

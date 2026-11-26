@@ -1,0 +1,34 @@
+name: upstream-watch
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+  actions: write
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - id: w
+        run: bash scripts/watch.sh
+      - name: Commit lock and start a release build
+        if: steps.w.outputs.changed == '1' && steps.w.outputs.needs_human == ''
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          git config user.name "aeroplasma-watch"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "upstream: ${{ steps.w.outputs.note }}" && git push
+          gh workflow run build.yml --ref main -f release=true
+      - name: Needs a new ATP branch / KDE tag
+        if: steps.w.outputs.needs_human != ''
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          gh issue list --state open --search "in:title Upstream moved" --json number -q '.[].number' | grep -q . || \
+          gh issue create --title "Upstream moved: manual retarget needed" --body "${{ steps.w.outputs.needs_human }}"
+      - name: Report watch failure
+        if: failure()
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh issue create --title "Upstream watch failed" --body "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

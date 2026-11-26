@@ -1,0 +1,10 @@
+#!/bin/sh
+# Keep the AeroShell-patched libplasma: stop Kubuntu updates from silently replacing it.
+set -e
+[ "$1" = configure ] || exit 0
+cat > /etc/apt/preferences.d/kde-aeroplasma-libplasma.pref <<P
+Explanation: Installed by kde-aeroplasma. Removed when kde-aeroplasma is removed.
+Package: libplasma7 libplasmaquick7 plasma-desktoptheme libplasma-dev libplasma-doc
+Pin: version *+aero*
+Pin-Priority: 1001
+P

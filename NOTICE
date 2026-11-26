@@ -1,0 +1,22 @@
+AeroThemePlasma for Kubuntu: packaging only.
+
+All desktop code comes from AeroThemePlasma and AeroShell by wackyideas and the
+ATP contributors: https://gitgud.io/aeroshell/atp/aerothemeplasma (AGPL-3.0-or-later).
+Upstream repositories used (exact commits are in upstream.lock):
+  https://gitgud.io/aeroshell/atp/aerothemeplasma
+  https://gitgud.io/aeroshell/libplasma (a fork of KDE libplasma, https://invent.kde.org/plasma/libplasma, LGPL)
+  https://gitgud.io/aeroshell/uac-polkit-agent
+  https://gitgud.io/aeroshell/smod
+  https://gitgud.io/aeroshell/aeroshell-workspace
+  https://gitgud.io/aeroshell/aeroshell-kwin-components
+  https://gitgud.io/aeroshell/aeroshell-sddm-kcm
+The libplasma package is Kubuntu's libplasma source package (Kubuntu Members)
+with the AeroShell changes applied.
+
+Windows 7 icons and sounds (aerothemeplasma-icons, aerothemeplasma-sounds) are not
+included in this repository or its releases. The aerothemeplasma-assets package
+downloads them from gitgud.io when it is installed. Upstream states:
+"Microsoft Windows is a registered trademark of Microsoft Corporation ... All relevant
+assets belong to Microsoft Corporation."
+
+This packaging (scripts, workflows, package metadata) is AGPL-3.0-or-later, see LICENSE.
