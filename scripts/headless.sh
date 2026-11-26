@@ -4,7 +4,8 @@ set -uo pipefail
 apt-get install -y -q dbus-x11 >/dev/null 2>&1 || true
 export XDG_RUNTIME_DIR=/tmp/xdg; mkdir -p -m700 $XDG_RUNTIME_DIR
 dbus-run-session -- bash -c '
-  kwin_wayland --virtual --no-lockscreen --socket wayland-9 >/tmp/kwin.log 2>&1 & sleep 8
+  cp /usr/bin/kwin_wayland /tmp/kwin_nocap  # plain copy drops file capabilities, which containers refuse
+  /tmp/kwin_nocap --virtual --no-lockscreen --socket wayland-9 >/tmp/kwin.log 2>&1 & sleep 8
   WAYLAND_DISPLAY=wayland-9 QT_QPA_PLATFORM=wayland timeout 45 plasmashell -p io.gitgud.wackyideas.desktop >/tmp/shell.log 2>&1
   echo $? > /tmp/shell.rc'
 rc=$(cat /tmp/shell.rc 2>/dev/null || echo none)
