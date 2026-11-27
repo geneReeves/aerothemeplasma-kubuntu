@@ -1,0 +1,122 @@
+diff --git a/plasma/atpootb/src/app.cpp b/plasma/atpootb/src/app.cpp
+index e0a9e41..61e040a 100644
+--- a/plasma/atpootb/src/app.cpp
++++ b/plasma/atpootb/src/app.cpp
+@@ -8,6 +8,7 @@
+ #include <KWindowEffects>
+ #include <KAuth/ExecuteJob>
+ #include <KUser>
++#include <KLocalizedString>
+ #include <QApplication>
+ #include <QFont>
+ #include <QProcess>
+@@ -31,6 +32,15 @@ bool App::firstTime() const
+ {
+     return m_firstTime;
+ }
++void App::setStepResult(const QString &step, bool ok)
++{
++    // Remember which admin steps failed so the wizard is not marked done (Kubuntu packaging fix)
++    m_failedSteps.removeAll(step);
++    if (!ok) {
++        m_failedSteps.append(step);
++    }
++    Q_EMIT failedStepsChanged();
++}
+ void App::setWindowProps(QWindow *handle)
+ {
+     KWindowEffects::enableBlurBehind(handle, true, QRegion(0,0,0,0));
+@@ -155,7 +165,8 @@ void App::syncPlasmaWithSDDM()
+     syncAction.setArguments(args);
+ 
+     auto job = syncAction.execute();
+-    if (!job->exec()) {
++    const bool ok = job->exec();
++    if (!ok) {
+         qDebug() << "KAuth returned an error code:" << job->error();
+         if (!job->errorText().isEmpty()) {
+             qWarning() << job->errorString() << job->errorText();
+@@ -166,6 +177,7 @@ void App::syncPlasmaWithSDDM()
+             qWarning() << job->errorString() << job->errorText();
+         }
+     }
++    setStepResult(i18n("SDDM login screen theme"), ok);
+ }
+ 
+ void App::setCursorThemeSDDM()
+@@ -176,7 +188,9 @@ void App::setCursorThemeSDDM()
+     syncAction.setArguments(args);
+ 
+     auto job = syncAction.execute();
+-    if (!job->exec()) {
++    const bool ok = job->exec();
++    setStepResult(i18n("Default cursor theme"), ok);
++    if (!ok) {
+         qDebug() << "KAuth returned an error code:" << job->error();
+         if (!job->errorText().isEmpty()) {
+             qWarning() << job->errorString() << job->errorText();
+@@ -258,7 +272,12 @@ void App::saveOotbConfig(bool reset)
+ {
+     qInfo() << QProcess::execute("plasma-apply-cursortheme", { "breeze_cursors" }); // Prevent breeze cursor theme from showing up momentarily on splash screen
+     KConfig ootbConfig(QStringLiteral("aerothemeplasmarc"));
+-    ootbConfig.group(QStringLiteral("OOTB")).writeEntry(QStringLiteral("wizardRun"), reset);
++    // Only record the wizard as done when every admin step succeeded, so it runs again at next login
++    const bool done = reset && m_failedSteps.isEmpty();
++    if (reset && !done) {
++        qWarning() << "Setup steps failed, wizard will run again at next login:" << m_failedSteps;
++    }
++    ootbConfig.group(QStringLiteral("OOTB")).writeEntry(QStringLiteral("wizardRun"), done);
+     ootbConfig.sync();
+     qInfo() << QProcess::execute("plasma-apply-cursortheme", { "aero-drop", "--size", "32" });
+ }
+diff --git a/plasma/atpootb/src/app.h b/plasma/atpootb/src/app.h
+index d4172c3..353efef 100644
+--- a/plasma/atpootb/src/app.h
++++ b/plasma/atpootb/src/app.h
+@@ -22,6 +22,7 @@ class App : public QObject
+     QML_SINGLETON
+ 
+     Q_PROPERTY(bool firstTime READ firstTime NOTIFY firstTimeChanged)
++    Q_PROPERTY(QStringList failedSteps READ failedSteps NOTIFY failedStepsChanged)
+ public:
+     App();
+     Q_INVOKABLE void applyLookAndFeel();
+@@ -31,11 +32,15 @@ public:
+     Q_INVOKABLE void saveOotbConfig(bool reset = false);
+ protected:
+     bool firstTime() const;
++    QStringList failedSteps() const { return m_failedSteps; }
++    void setStepResult(const QString &step, bool ok);
+ 
+ Q_SIGNALS:
+     void firstTimeChanged();
++    void failedStepsChanged();
+ 
+ private:
+     bool m_firstTime = false;
++    QStringList m_failedSteps;
+     EffectsModel model;
+ };
+diff --git a/plasma/atpootb/src/contents/ui/Main.qml b/plasma/atpootb/src/contents/ui/Main.qml
+index 2ad0cd0..e0193e8 100644
+--- a/plasma/atpootb/src/contents/ui/Main.qml
++++ b/plasma/atpootb/src/contents/ui/Main.qml
+@@ -292,9 +292,18 @@ Window {
+                 font.family: "Segoe UI"
+             }
+             QQC2.Label {
++                visible: App.failedSteps.length === 0
+                 text: i18n("Click Finish to exit the AeroThemePlasma wizard.")
+                 font.family: "Segoe UI"
+             }
++            QQC2.Label {
++                visible: App.failedSteps.length > 0
++                Layout.fillWidth: true
++                wrapMode: Text.WordWrap
++                color: Kirigami.Theme.negativeTextColor
++                font.family: "Segoe UI"
++                text: i18n("These steps did not complete: %1.\nThe wizard will run again the next time you log in. Click Finish to exit for now.", App.failedSteps.join(", "))
++            }
+             onNext: {
+                 App.saveOotbConfig(true);
+                 Qt.quit();

@@ -12,6 +12,12 @@ VER="${UPV:-0}+git${CDATE}.${SHA:0:7}-0aero1~${KUBUNTU_SERIES}"
 LPV=$(dpkg-query -W -f='${Version}' libplasma7)
 case "$LPV" in *+aero*) ;; *) echo "patched libplasma7 not installed in builder ($LPV)"; exit 1;; esac
 mkdir -p "$S/debian/source"; echo "3.0 (native)" > "$S/debian/source/format"
+# Kubuntu packaging fixes: packages/patches/NAME/*.patch, applied with quilt as in build-libplasma.sh
+if compgen -G "$ROOT/packages/patches/$NAME/*.patch" >/dev/null; then
+  mkdir -p "$S/debian/patches"; cp "$ROOT/packages/patches/$NAME/"*.patch "$S/debian/patches/"
+  (cd "$S/debian/patches" && ls *.patch > series)
+  (cd "$S" && QUILT_PATCHES=debian/patches quilt push -a -q)
+fi
 cat > "$S/debian/control" <<C
 Source: $NAME
 Section: kde
