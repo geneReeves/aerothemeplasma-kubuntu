@@ -83,7 +83,7 @@ jobs:
           N=$(gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName -q '[.[]|select(.tagName|startswith("v1.0.0-beta."))]|length')
           TAG="v1.0.0-beta.$((N+1))"
           cp upstream.lock scripts/uninstall-kde-aeroplasma.sh debs/
-          (cd debs && sha256sum * > SHA256SUMS)
+          (cd debs && for f in *~*; do mv "$f" "${f//\~/.}"; done && sha256sum * > SHA256SUMS)  # GitHub renames ~ to . in asset names
           printf 'Install: download all files into one folder, then run `sudo apt install ./*.deb` there.\nUninstall and restore stock libplasma: `bash uninstall-kde-aeroplasma.sh`.\n\nUpstream commits: see upstream.lock. AeroThemePlasma by wackyideas and the ATP contributors: https://gitgud.io/aeroshell/atp/aerothemeplasma\n' > notes.md
           gh release create "$TAG" debs/* --prerelease --title "AeroThemePlasma for Kubuntu $TAG" --notes-file notes.md --target "$GITHUB_SHA"
   report-failure:
